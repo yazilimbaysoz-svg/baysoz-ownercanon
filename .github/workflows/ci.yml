@@ -1,0 +1,40 @@
+# CI for baysoz-ownercanon — Baysöz Labs <baysozlabs@proton.me>
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+      - name: Set up Python
+        run: uv python install ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          uv venv
+          uv pip install -e .
+          uv pip install pytest ruff
+      - name: Ruff
+        run: uv run ruff check --select E,F,W,S,B .
+      - name: Pytest
+        run: uv run pytest -q
+
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+      - name: Install Semgrep
+        run: uv tool install semgrep
+      - name: Semgrep
+        run: uv tool run semgrep --config p/default --error .
